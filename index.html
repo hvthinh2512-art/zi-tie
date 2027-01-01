@@ -1,0 +1,676 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tạo 字帖 chữ Hán</title>
+<meta name="claude:search" content="Công cụ tạo phiếu luyện viết chữ Hán (字帖) để in khổ A4. Nhập chữ hoặc tải file Excel từ vựng rồi chọn Bài, chọn ô 田字格, 米字格, 回宫格 hay ô vuông; trang tự hiện thứ tự nét, chữ mẫu, chữ mờ để tô, pinyin theo file và âm Hán Việt, sửa được. Xem trước từng trang giấy trắng kẻ ô đỏ, rồi in hoặc tải PDF.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;600;700&display=swap">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/lxgw-wenkai-webfont@1.7.0/style.css">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#e8e5df,#1b1917);--panel:light-dark(#fff,#26231f);--ink:light-dark(#1d1b19,#ece8e2);--mute:light-dark(#6b655d,#a59e94);--line:light-dark(#d9d4cc,#3a3631);--red:#b3261e;--red2:light-dark(#b3261e,#e5645a);--tint:light-dark(#fbf1ef,#33201d)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 "Noto Sans",system-ui,sans-serif;overflow-x:clip}
+header{background:var(--red);color:#fff;padding:18px max(4vw,16px);display:flex;align-items:baseline;gap:14px;flex-wrap:wrap}
+header h1{margin:0;font:700 clamp(30px,4vw,44px)/1.05 "LXGW WenKai","Noto Sans",serif}
+header p{margin:0;opacity:.9;font-size:15px}
+main{display:grid;grid-template-columns:minmax(0,360px) minmax(0,1fr);gap:24px;padding:20px max(4vw,16px) 40px;max-width:1400px;margin:0 auto}
+@media(max-width:860px){main{grid-template-columns:minmax(0,1fr)}}
+aside{background:var(--panel);border-radius:12px;padding:18px;align-self:start;display:grid;gap:16px}
+@media(min-width:861px){aside{position:sticky;top:16px;max-height:calc(100vh - 32px);overflow:auto}}
+label,legend{font-weight:600;font-size:14px;display:block;margin-bottom:6px}
+fieldset{border:0;margin:0;padding:0}
+textarea,input[type=text],select{width:100%;font:16px "Noto Sans",sans-serif;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px 12px}
+textarea{font-family:"LXGW WenKai","Noto Sans",serif;font-size:20px;min-height:96px;resize:vertical}
+:focus-visible{outline:3px solid var(--red2);outline-offset:2px}
+.xl{background:var(--tint);border-radius:10px;padding:14px;display:grid;gap:10px}
+.xl label{margin:0}
+input[type=file]{width:100%;font:14px "Noto Sans",sans-serif;color:var(--mute)}
+input[type=file]::file-selector-button{font:600 15px "Noto Sans",sans-serif;min-height:44px;padding:0 16px;margin-right:10px;border-radius:8px;border:1px solid var(--red);background:var(--red);color:#fff;cursor:pointer}
+#types{display:flex;flex-wrap:wrap;gap:4px 16px}
+.seg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.seg input{position:absolute;opacity:0}
+.seg label{margin:0;display:grid;place-items:center;gap:2px;border:1px solid var(--line);border-radius:8px;padding:8px 4px;cursor:pointer;font-weight:400;font-size:13px;min-height:44px}
+.seg svg{width:30px;height:30px}
+.seg input:checked+label{border-color:var(--red2);box-shadow:inset 0 0 0 1px var(--red2);color:var(--red2)}
+.seg input:focus-visible+label{outline:3px solid var(--red2);outline-offset:2px}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+.chk{display:flex;align-items:center;gap:10px;font-weight:400;margin:0;min-height:32px}
+.chk input{width:20px;height:20px;accent-color:var(--red)}
+input[type=range]{width:100%;accent-color:var(--red)}
+.rl{display:flex;justify-content:space-between}
+.rl output{font-weight:600;color:var(--red2)}
+.btns{display:flex;gap:10px;flex-wrap:wrap}
+button{font:600 16px "Noto Sans",sans-serif;min-height:44px;padding:0 18px;border-radius:8px;border:1px solid var(--red);background:var(--red);color:#fff;cursor:pointer}
+button.alt{background:transparent;color:var(--red2);border-color:var(--red2)}
+button:disabled{opacity:.5;cursor:wait}
+#msg{font-size:14px;color:var(--mute);min-height:21px;margin:0}
+.hint{font-size:13px;color:var(--mute);margin:4px 0 0}
+.hint a{color:inherit}
+#plist{display:flex;flex-wrap:wrap;gap:6px;max-height:360px;overflow:auto}
+#plist span{display:grid;justify-items:center;border:1px solid var(--line);border-radius:8px;padding:4px;width:84px}
+#plist input.hv{border-top-style:dashed;font-weight:600;font-size:13px;color:var(--red2)}
+#plist b{font:400 26px/1.2 "LXGW WenKai",serif}
+#plist span.nd b{color:var(--red2)}
+#plist input{width:100%;border:0;border-top:1px solid var(--line);background:transparent;color:var(--ink);font:14px "Noto Sans",sans-serif;text-align:center;padding:4px 0}
+#pages{display:grid;gap:20px;justify-items:center;align-content:start}
+.page{width:100%;max-width:760px;background:#fff;box-shadow:0 2px 10px rgba(0,0,0,.18)}
+.page canvas{display:block;width:100%;height:auto}
+.cap{font-size:13px;color:var(--mute);margin:-12px 0 0}
+#printArea{display:none}
+@media print{
+  @page{size:A4;margin:0}
+  body>*:not(#printArea){display:none!important}
+  body{background:#fff}
+  #printArea{display:block}
+  #printArea canvas{display:block;width:210mm;height:297mm;break-after:page}
+}
+</style>
+</head>
+<body>
+<header>
+  <h1>字帖 luyện viết</h1>
+  <p>Nhập chữ hoặc tải file từ vựng, chọn kiểu ô, in ra giấy A4.</p>
+</header>
+<main>
+<aside>
+  <div class="xl">
+    <label for="xlsx">Nhập từ file Excel từ vựng</label>
+    <input type="file" id="xlsx" accept=".xlsx,.xls,.csv">
+    <p class="hint" id="xlinfo">File 7 cột: Bài, Loại, Chữ Hán, Pinyin, Nghĩa, Câu ví dụ, Nghĩa câu ví dụ. Chỉ dùng cột Bài, Loại, Chữ Hán, Pinyin.</p>
+    <div id="xlbox" hidden>
+      <label for="lesson">Bài</label>
+      <select id="lesson"></select>
+      <div id="types" style="margin-top:8px"></div>
+    </div>
+  </div>
+  <div>
+    <label for="text">Chữ cần luyện</label>
+    <textarea id="text" spellcheck="false">学习 汉字 朋友 你好 我们</textarea>
+    <p class="hint">Cách nhau bằng dấu cách hoặc xuống dòng. Dòng bắt đầu bằng # là tên Bài: mỗi Bài sang trang mới. Chữ ban đầu là ví dụ mẫu.</p>
+  </div>
+  <div>
+    <label for="title">Tiêu đề phiếu</label>
+    <input type="text" id="title" value="Luyện viết chữ Hán">
+  </div>
+  <fieldset>
+    <legend>Kiểu ô</legend>
+    <div class="seg">
+      <input type="radio" name="grid" id="g-tian" value="tian" checked><label for="g-tian"><svg viewBox="0 0 30 30" fill="none" stroke="currentColor"><rect x="1" y="1" width="28" height="28"/><path d="M15 1v28M1 15h28" stroke-dasharray="2 2"/></svg>田字格</label>
+      <input type="radio" name="grid" id="g-mi" value="mi"><label for="g-mi"><svg viewBox="0 0 30 30" fill="none" stroke="currentColor"><rect x="1" y="1" width="28" height="28"/><path d="M15 1v28M1 15h28M1 1l28 28M29 1L1 29" stroke-dasharray="2 2"/></svg>米字格</label>
+      <input type="radio" name="grid" id="g-hui" value="hui"><label for="g-hui"><svg viewBox="0 0 30 30" fill="none" stroke="currentColor"><rect x="1" y="1" width="28" height="28"/><rect x="8" y="7" width="14" height="16"/><path d="M15 1v28M1 15h28" stroke-dasharray="2 2"/></svg>回宫格</label>
+      <input type="radio" name="grid" id="g-fang" value="fang"><label for="g-fang"><svg viewBox="0 0 30 30" fill="none" stroke="currentColor"><rect x="1" y="1" width="28" height="28"/></svg>Ô vuông</label>
+    </div>
+  </fieldset>
+  <div class="two">
+    <div>
+      <label for="size">Cỡ ô</label>
+      <select id="size"><option value="12">12 mm</option><option value="14">14 mm</option><option value="16" selected>16 mm</option><option value="18">18 mm</option><option value="20">20 mm</option><option value="24">24 mm</option></select>
+    </div>
+    <div>
+      <label for="rows">Số hàng mỗi chữ</label>
+      <select id="rows"><option>1</option><option selected>2</option><option>3</option><option>4</option></select>
+    </div>
+  </div>
+  <div>
+    <div class="rl"><label for="faded">Số chữ mờ để tô</label><output id="fadedOut">4</output></div>
+    <input type="range" id="faded" min="0" max="10" value="4">
+  </div>
+  <div>
+    <div class="rl"><label for="fade">Độ đậm chữ mờ</label><output id="fadeOut">22%</output></div>
+    <input type="range" id="fade" min="10" max="50" value="22">
+  </div>
+  <div class="two">
+    <div>
+      <label for="color">Màu ô</label>
+      <select id="color"><option value="#d2473f">Đỏ</option><option value="#3c8d5a">Xanh lá</option><option value="#3b6fc4">Xanh dương</option><option value="#8c8c8c">Xám</option></select>
+    </div>
+    <div>
+      <label for="dedupe">Chữ trùng</label>
+      <label class="chk"><input type="checkbox" id="dedupe" checked>Chỉ in một lần</label>
+    </div>
+  </div>
+  <div>
+    <label class="chk"><input type="checkbox" id="strokes" checked>Hiện thứ tự nét</label>
+    <label class="chk"><input type="checkbox" id="pinyin" checked>Hiện pinyin</label>
+    <label class="chk"><input type="checkbox" id="hanviet" checked>Hiện âm Hán Việt</label>
+    <label class="chk"><input type="checkbox" id="namebar" checked>Dòng Họ tên, Lớp, Ngày</label>
+  </div>
+  <div>
+    <label>Pinyin và âm Hán Việt từng chữ (sửa nếu sai)</label>
+    <div id="plist"></div>
+    <p class="hint">Pinyin lấy theo cột Pinyin của file nếu có, không thì tự điền. Dòng đỏ bên dưới là âm Hán Việt; chữ nhiều âm có danh sách gợi ý khi bấm vào. Chữ tô đỏ là chữ chưa có dữ liệu nét: vẫn in chữ mẫu và chữ mờ, không có hàng thứ tự nét.</p>
+  </div>
+  <div class="btns">
+    <button id="print">In</button>
+    <button id="pdf" class="alt">Tải PDF</button>
+  </div>
+  <p id="msg" role="status">Đang tải dữ liệu nét…</p>
+  <p class="hint">Dữ liệu nét: <a href="https://github.com/chanind/hanzi-writer-data">hanzi-writer-data</a> (Make Me a Hanzi, giấy phép Arphic, xem tệp ARPHICPL.TXT). Pinyin: pinyin-pro. Âm Hán Việt: Hán Việt tự điển của Thiều Chửu, bổ sung bảng phiên âm cộng đồng (qua <a href="https://github.com/ryanphung/chinese-hanviet-cognates">chinese-hanviet-cognates</a>). Đọc Excel: SheetJS. Font dự phòng: LXGW WenKai.</p>
+</aside>
+<section>
+  <div id="pages"></div>
+</section>
+</main>
+<div id="printArea"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/pinyin-pro@3.26.0/dist/index.js"></script>
+<script>
+{
+const $ = id => document.getElementById(id);
+let PX = 5;                        // pixels per mm while drawing (preview 5, print/PDF 7)
+const HI = 7, LO = 5, PREVIEW_MAX = 30;
+const PW = 210, PH = 297, M = 12;  // A4, margin in mm
+const NB = 64;                     // number of stroke-data files
+const KEY = 'zitie-v1', XKEY = 'zitie-xl';
+const HAN = /\p{Script=Han}/u;
+const FIELDS = ['text','title','size','rows','faded','fade','color','dedupe','strokes','pinyin','hanviet','namebar'];
+
+let overrides = {};                // "char|autoPinyin" -> edited pinyin
+let xl = null;                     // { name, rows:[{b:[...], t, w, p}], lesson, off:[types] }
+let hints = {};                    // Han-only word -> pinyin from the file
+let HV = {};                       // char -> "reading1,reading2" (Thiều Chửu)
+const hvReady = fetch('data/hv.json').then(r => r.ok ? r.json() : {}).then(d => { HV = d; }).catch(() => {});
+// Polyphonic characters: the Hán Việt reading that goes with a given pinyin
+const HV_BY_PY = {
+  '行|háng': 'hàng', '行|xíng': 'hành', '长|cháng': 'trường', '长|zhǎng': 'trưởng', '長|cháng': 'trường', '長|zhǎng': 'trưởng',
+  '乐|lè': 'lạc', '乐|yuè': 'nhạc', '樂|lè': 'lạc', '樂|yuè': 'nhạc', '重|zhòng': 'trọng', '重|chóng': 'trùng',
+  '好|hǎo': 'hảo', '好|hào': 'hiếu', '为|wèi': 'vị', '为|wéi': 'vi', '為|wèi': 'vị', '為|wéi': 'vi',
+  '少|shǎo': 'thiểu', '少|shào': 'thiếu', '数|shù': 'số', '数|shǔ': 'sổ', '數|shù': 'số', '數|shǔ': 'sổ',
+  '中|zhòng': 'trúng', '中|zhōng': 'trung', '恶|è': 'ác', '恶|wù': 'ố', '惡|è': 'ác', '惡|wù': 'ố',
+  '说|shuō': 'thuyết', '说|shuì': 'thuế', '說|shuō': 'thuyết', '說|shuì': 'thuế', '要|yào': 'yếu', '要|yāo': 'yêu',
+  '难|nán': 'nan', '难|nàn': 'nạn', '難|nán': 'nan', '難|nàn': 'nạn', '处|chǔ': 'xử', '处|chù': 'xứ', '處|chǔ': 'xử', '處|chù': 'xứ',
+  '分|fēn': 'phân', '分|fèn': 'phận', '降|jiàng': 'giáng', '降|xiáng': 'hàng', '更|gèng': 'cánh', '更|gēng': 'canh',
+  '朝|cháo': 'triều', '朝|zhāo': 'triêu', '相|xiāng': 'tương', '相|xiàng': 'tướng', '传|chuán': 'truyền', '传|zhuàn': 'truyện',
+  '傳|chuán': 'truyền', '傳|zhuàn': 'truyện', '调|diào': 'điệu', '调|tiáo': 'điều', '調|diào': 'điệu', '調|tiáo': 'điều',
+  '只|zhǐ': 'chỉ', '只|zhī': 'chích', '假|jiǎ': 'giả', '假|jià': 'giá', '藏|cáng': 'tàng', '藏|zàng': 'tạng',
+  '会|huì': 'hội', '会|kuài': 'cối', '會|huì': 'hội', '會|kuài': 'cối', '干|gàn': 'cán', '干|gān': 'can',
+  '便|biàn': 'tiện', '便|pián': 'tiện', '差|chà': 'sai', '差|chā': 'sai', '差|chāi': 'sai', '教|jiāo': 'giáo', '教|jiào': 'giáo',
+  '还|hái': 'hoàn', '还|huán': 'hoàn', '還|hái': 'hoàn', '還|huán': 'hoàn', '觉|jiào': 'giác', '覺|jiào': 'giác',
+  '率|lǜ': 'suất', '率|shuài': 'suất', '着|zhe': 'trước', '着|zháo': 'trước', '着|zhuó': 'trước', '地|de': 'địa',
+  '的|de': 'đích', '得|de': 'đắc', '得|děi': 'đắc', '都|dōu': 'đô', '都|dū': 'đô', '了|le': 'liễu', '了|liǎo': 'liễu'
+};
+function hvFor(ch, py) {
+  const all = (HV[ch] || '').split(',').filter(Boolean);
+  return { hv: HV_BY_PY[ch + '|' + py] || all[0] || '', all };
+}
+const chunks = {};
+const paths = new Map();
+
+// ---------- saved settings ----------
+try {
+  const s = JSON.parse(localStorage.getItem(KEY) || 'null');
+  if (s) {
+    for (const f of FIELDS) if (f in s) { const e = $(f); if (e.type === 'checkbox') e.checked = s[f]; else e.value = s[f]; }
+    if (s.grid && $('g-' + s.grid)) $('g-' + s.grid).checked = true;
+    overrides = s.overrides || {};
+  }
+  xl = JSON.parse(localStorage.getItem(XKEY) || 'null');
+} catch (e) {}
+function save() {
+  try {
+    const s = { grid: grid(), overrides };
+    for (const f of FIELDS) { const e = $(f); s[f] = e.type === 'checkbox' ? e.checked : e.value; }
+    localStorage.setItem(KEY, JSON.stringify(s));
+  } catch (e) {}
+}
+function saveXl() { try { localStorage.setItem(XKEY, JSON.stringify(xl)); } catch (e) {} }
+const grid = () => document.querySelector('input[name=grid]:checked').value;
+
+// ---------- stroke data ----------
+function bucket(ch) {
+  const b = ch.codePointAt(0) % NB;
+  if (!chunks[b]) chunks[b] = fetch('data/s' + b + '.json').then(r => { if (!r.ok) throw 0; return r.json(); }).catch(() => { delete chunks[b]; return {}; });
+  return chunks[b];
+}
+function path(d) { let p = paths.get(d); if (!p) { p = new Path2D(d); paths.set(d, p); } return p; }
+
+// ---------- pinyin ----------
+const hanOnly = w => Array.from(w).filter(c => HAN.test(c)).join('');
+const tone0 = c => c.normalize('NFD').replace(/u\u0308/g, 'v').replace(/[\u0300-\u036f]/g, '');
+
+// Split the file's pinyin for a word into one syllable per character,
+// guided by the possible readings of each character.
+function align(word, py) {
+  const chars = Array.from(word);
+  const src = Array.from(py.normalize('NFC').toLowerCase().replace(/[^\p{L}]/gu, ''));
+  if (!src.length) return null;
+  const flat = src.map(tone0).join('');
+  if (flat.length !== src.length) return null;
+  let cand;
+  try {
+    const poly = pinyinPro.polyphonic(word, { type: 'array' });
+    const one = pinyinPro.pinyin(word, { type: 'array' });
+    cand = chars.map((c, i) => {
+      const set = new Set([...(poly[i] || []), one[i]].filter(Boolean).map(tone0));
+      if (c === '儿') set.add('r');
+      if (c === '一' || c === '不') { set.add('yi'); set.add('bu'); }
+      return [...set].sort((a, b) => b.length - a.length);
+    });
+  } catch (e) { return null; }
+  const memo = new Map();
+  function go(i, j) {
+    if (i === chars.length) return j === flat.length ? [] : null;
+    const k = i + ',' + j;
+    if (memo.has(k)) return memo.get(k);
+    let res = null;
+    for (const c of cand[i]) {
+      if (c && flat.startsWith(c, j)) {
+        const rest = go(i + 1, j + c.length);
+        if (rest) { res = [src.slice(j, j + c.length).join(''), ...rest]; break; }
+      }
+    }
+    memo.set(k, res);
+    return res;
+  }
+  return go(0, 0);
+}
+
+function autoPinyin(token) {
+  const chars = Array.from(token);
+  if (hints[token]) { const a = align(token, hints[token]); if (a) return a; }
+  try { const a = pinyinPro.pinyin(token, { type: 'array' }); if (a.length === chars.length) return a.map((p, i) => p === chars[i] ? '' : p); } catch (e) {}
+  return chars.map(() => '');
+}
+
+// ---------- parse textarea into sections ----------
+function parse() {
+  const sections = [];
+  let cur = null;
+  const dedupe = $('dedupe').checked;
+  for (const line of $('text').value.split(/\r?\n/)) {
+    if (/^\s*#/.test(line)) { cur = { name: line.replace(/^\s*#+\s*/, '').trim(), items: [], seen: new Set() }; sections.push(cur); continue; }
+    for (const t of line.split(/[\s,，、;；.。!！?？\/／|｜()（）]+/)) {
+      const tok = hanOnly(t);
+      if (!tok) continue;
+      if (!cur) { cur = { name: '', items: [], seen: new Set() }; sections.push(cur); }
+      const py = autoPinyin(tok);
+      Array.from(tok).forEach((ch, i) => {
+        if (dedupe && cur.seen.has(ch)) return;
+        cur.seen.add(ch);
+        const h = hvFor(ch, py[i] || '');
+        cur.items.push({ ch, auto: py[i] || '', hvAuto: h.hv, hvAll: h.all });
+      });
+    }
+  }
+  return sections.filter(s => s.items.length);
+}
+
+// ---------- pinyin list ----------
+let lastList = '';
+function buildList(items) {
+  const seen = new Set(), uniq = [];
+  for (const x of items) { const k = x.ch + '|' + x.auto; if (!seen.has(k)) { seen.add(k); uniq.push(x); } }
+  const sig = uniq.map(x => x.ch + x.auto + x.hvAuto).join('|');
+  if (sig === lastList) return;
+  lastList = sig;
+  const box = $('plist');
+  box.textContent = '';
+  uniq.forEach((x, i) => {
+    const s = document.createElement('span');
+    s.dataset.ch = x.ch;
+    const b = document.createElement('b'); b.textContent = x.ch;
+    const inp = document.createElement('input');
+    inp.id = 'py' + i; inp.type = 'text'; inp.setAttribute('aria-label', 'Pinyin của ' + x.ch);
+    inp.dataset.key = x.ch + '|' + x.auto; inp.dataset.auto = x.auto;
+    inp.value = overrides[inp.dataset.key] ?? x.auto;
+    const hv = document.createElement('input');
+    hv.id = 'hv' + i; hv.type = 'text'; hv.className = 'hv'; hv.setAttribute('aria-label', 'Âm Hán Việt của ' + x.ch);
+    hv.dataset.key = 'hv:' + x.ch + '|' + x.auto; hv.dataset.auto = x.hvAuto;
+    hv.value = overrides[hv.dataset.key] ?? x.hvAuto;
+    if (x.hvAll.length > 1) {
+      const dl = document.createElement('datalist'); dl.id = 'hvl' + i;
+      for (const r of x.hvAll) dl.append(new Option(r, r));
+      hv.setAttribute('list', dl.id); hv.title = 'Các âm: ' + x.hvAll.join(', ');
+      s.append(dl);
+    }
+    s.append(b, inp, hv); box.append(s);
+  });
+}
+$('plist').addEventListener('input', e => {
+  const t = e.target; if (!t.dataset.key) return;
+  if (t.value === t.dataset.auto) delete overrides[t.dataset.key]; else overrides[t.dataset.key] = t.value;
+  schedule();
+});
+
+// ---------- Excel ----------
+function loadScript(src, test) {
+  if (test()) return Promise.resolve();
+  return new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = no; document.head.append(s); });
+}
+const norm = s => String(s ?? '').normalize('NFC').trim().toLowerCase();
+
+function readRows(aoa) {
+  let h = aoa.findIndex(r => r.some(c => norm(c) === 'chữ hán'));
+  const head = h >= 0 ? aoa[h].map(norm) : [];
+  const col = (name, def) => { const i = head.indexOf(name); return i >= 0 ? i : def; };
+  const cb = col('bài', 0), ct = col('loại', 1), cw = col('chữ hán', 2), cp = col('pinyin', 3);
+  const rows = [];
+  for (const r of aoa.slice(h + 1)) {
+    const w = String(r[cw] ?? '').trim();
+    if (!hanOnly(w)) continue;
+    const b = String(r[cb] ?? '').split(/[,;，、；\n]+/).map(s => s.trim()).filter(Boolean);
+    rows.push({ b: b.length ? b : ['Không ghi bài'], t: String(r[ct] ?? '').trim() || 'Khác', w, p: String(r[cp] ?? '').trim() });
+  }
+  return rows;
+}
+
+function setupXl() {
+  hints = {};
+  if (!xl || !xl.rows || !xl.rows.length) { $('xlbox').hidden = true; return; }
+  for (const r of xl.rows) {
+    const parts = r.w.split(/[\/／|｜,，、;；]/).map(hanOnly).filter(Boolean);
+    const pys = r.p.split(/[\/／|｜,，、;；]/);
+    parts.forEach((w, i) => { const p = parts.length === pys.length ? pys[i] : (parts.length === 1 ? r.p : ''); if (p && !hints[w]) hints[w] = p; });
+  }
+  const lessons = [], types = [];
+  for (const r of xl.rows) { for (const b of r.b) if (!lessons.includes(b)) lessons.push(b); if (!types.includes(r.t)) types.push(r.t); }
+  // "Bài 1 … Bài 18" sort by number, "Bài 21/12/26" by date; anything else keeps file order
+  const day = b => { const m = b.match(/(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{2,4})/); return m ? (+m[3] % 100) * 10000 + +m[2] * 100 + +m[1] : null; };
+  if (lessons.every(b => /^\D*\d+$/.test(b))) lessons.sort((a, b) => a.localeCompare(b, 'vi', { numeric: true }));
+  else if (lessons.every(b => day(b) !== null)) lessons.sort((a, b) => day(a) - day(b));
+  const sel = $('lesson');
+  sel.textContent = '';
+  const all = new Option('Tất cả các bài (mỗi bài sang trang mới)', '*');
+  sel.append(all, ...lessons.map(b => new Option(b + ' (' + xl.rows.filter(r => r.b.includes(b)).length + ' mục)', b)));
+  if (!xl.lesson || (xl.lesson !== '*' && !lessons.includes(xl.lesson))) xl.lesson = lessons[lessons.length - 1];
+  sel.value = xl.lesson;
+  const tb = $('types');
+  tb.textContent = '';
+  types.forEach((t, i) => {
+    const l = document.createElement('label'); l.className = 'chk';
+    const c = document.createElement('input'); c.type = 'checkbox'; c.id = 'ty' + i; c.dataset.type = t; c.checked = !(xl.off || []).includes(t);
+    l.append(c, document.createTextNode(t + ' (' + xl.rows.filter(r => r.t === t).length + ')'));
+    tb.append(l);
+  });
+  $('xlinfo').textContent = 'Đã nạp ' + xl.name + ': ' + xl.rows.length + ' mục, ' + lessons.length + ' bài.';
+  $('xlbox').hidden = false;
+}
+
+function applyLesson() {
+  if (!xl) return;
+  xl.lesson = $('lesson').value;
+  xl.off = [...$('types').querySelectorAll('input')].filter(c => !c.checked).map(c => c.dataset.type);
+  saveXl();
+  const lessons = xl.lesson === '*' ? [...$('lesson').options].slice(1).map(o => o.value) : [xl.lesson];
+  const lines = [];
+  for (const b of lessons) {
+    const words = xl.rows.filter(r => r.b.includes(b) && !xl.off.includes(r.t))
+      .flatMap(r => r.w.split(/[\/／|｜,，、;；]/).map(hanOnly).filter(Boolean));
+    if (words.length) lines.push('# ' + b, words.join(' '));
+  }
+  $('text').value = lines.join('\n');
+  schedule();
+}
+
+$('xlsx').addEventListener('change', async e => {
+  const f = e.target.files[0];
+  if (!f) return;
+  $('xlinfo').textContent = 'Đang đọc ' + f.name + '…';
+  try {
+    await loadScript('https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js', () => window.XLSX);
+    const wb = XLSX.read(await f.arrayBuffer(), { type: 'array' });
+    const ws = wb.Sheets[wb.SheetNames[0]];
+    const rows = readRows(XLSX.utils.sheet_to_json(ws, { header: 1, defval: '', raw: false }));
+    if (!rows.length) { $('xlinfo').textContent = 'Không thấy cột Chữ Hán có chữ trong ' + f.name + '.'; return; }
+    xl = { name: f.name, rows, lesson: null, off: [] };
+    setupXl();
+    applyLesson();
+  } catch (err) {
+    $('xlinfo').textContent = 'Không đọc được ' + f.name + '. Kiểm tra lại file hoặc kết nối mạng.';
+  }
+  e.target.value = '';
+});
+$('lesson').addEventListener('change', applyLesson);
+$('types').addEventListener('change', applyLesson);
+
+// ---------- drawing ----------
+function cell(ctx, x, y, s, type, color) {
+  const p = v => v * PX;
+  ctx.save();
+  ctx.strokeStyle = color;
+  ctx.lineWidth = p(0.3);
+  ctx.strokeRect(p(x), p(y), p(s), p(s));
+  ctx.lineWidth = p(0.15);
+  ctx.globalAlpha = 0.8;
+  if (type === 'hui') {
+    const w = s * 0.5, h = s * 0.58;
+    ctx.strokeRect(p(x + (s - w) / 2), p(y + (s - h) / 2), p(w), p(h));
+  }
+  if (type !== 'fang') {
+    ctx.setLineDash([p(0.8), p(0.6)]);
+    ctx.beginPath();
+    ctx.moveTo(p(x + s / 2), p(y)); ctx.lineTo(p(x + s / 2), p(y + s));
+    ctx.moveTo(p(x), p(y + s / 2)); ctx.lineTo(p(x + s), p(y + s / 2));
+    if (type === 'mi') {
+      ctx.moveTo(p(x), p(y)); ctx.lineTo(p(x + s), p(y + s));
+      ctx.moveTo(p(x + s), p(y)); ctx.lineTo(p(x), p(y + s));
+    }
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+function glyph(ctx, e, x, y, s, color, upto, hi) {
+  ctx.save();
+  if (e.strokes) {
+    const pad = s * 0.06, k = (s - 2 * pad) * PX / 1024;
+    ctx.translate((x + pad) * PX, (y + pad) * PX);
+    ctx.scale(k, -k);
+    ctx.translate(0, -900);
+    const n = upto ?? e.strokes.length;
+    for (let i = 0; i < n; i++) {
+      ctx.fillStyle = hi && i === n - 1 ? hi : color;
+      ctx.fill(path(e.strokes[i]));
+    }
+  } else {
+    ctx.fillStyle = color;
+    ctx.font = (s * 0.8 * PX) + 'px "LXGW WenKai", KaiTi, STKaiti, serif';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(e.ch, (x + s / 2) * PX, (y + s * 0.54) * PX);
+  }
+  ctx.restore();
+}
+
+function text(ctx, str, x, y, size, color, align = 'center', weight = 400) {
+  ctx.save();
+  ctx.fillStyle = color;
+  ctx.font = weight + ' ' + (size * PX) + 'px "Noto Sans", Arial, sans-serif';
+  ctx.textAlign = align; ctx.textBaseline = 'alphabetic';
+  ctx.fillText(str, x * PX, y * PX);
+  ctx.restore();
+}
+
+function opts() {
+  const S = +$('size').value;
+  const cols = Math.floor((PW - 2 * M) / S);
+  $('faded').max = cols - 1;
+  return {
+    S, cols, x0: (PW - cols * S) / 2,
+    rows: +$('rows').value,
+    faded: Math.min(+$('faded').value, cols - 1),
+    fade: 'rgba(0,0,0,' + (+$('fade').value / 100) + ')',
+    color: $('color').value, grid: grid(),
+    strokes: $('strokes').checked, pinyin: $('pinyin').checked, hanviet: $('hanviet').checked,
+    namebar: $('namebar').checked, title: $('title').value.trim()
+  };
+}
+
+function blockSize(e, o) {
+  const hv = o.hanviet && e.hv ? e.hv.toUpperCase() : '';
+  const s2 = Math.max(8, o.S * 0.55), reserve = hv ? 34 : 0;
+  const cols2 = Math.max(1, Math.floor((o.cols * o.S - reserve) / s2));
+  const sr = o.strokes && e.strokes ? Math.ceil(e.strokes.length / cols2) : 0;
+  const top = sr ? sr * s2 + 1.5 : hv ? 7 : 0;   // top row: stroke order on the left, Hán Việt on the right
+  return { s2, cols2, sr, hv, top, h: top + (o.pinyin ? o.S * 0.42 : 0) + o.rows * o.S };
+}
+
+function drawBlock(ctx, e, o, y, bs) {
+  const { S, x0 } = o;
+  for (let k = 0; bs.sr && k < e.strokes.length; k++) {
+    const cx = x0 + (k % bs.cols2) * bs.s2, cy = y + Math.floor(k / bs.cols2) * bs.s2;
+    cell(ctx, cx, cy, bs.s2, o.grid === 'hui' ? 'tian' : o.grid, o.color);
+    glyph(ctx, e, cx, cy, bs.s2, '#222', k + 1, '#c8102e');
+  }
+  if (bs.hv) {
+    const rowH = bs.sr ? bs.s2 : 7, fs = 4.6;
+    text(ctx, bs.hv, x0 + o.cols * S, y + rowH / 2 + fs * 0.36, fs, '#111', 'right', 700);
+  }
+  y += bs.top;
+  if (o.pinyin) {
+    const ph = S * 0.42, fs = Math.min(ph * 0.62, S * 0.22);
+    for (let c = 0; c <= o.faded; c++) text(ctx, e.py, x0 + c * S + S / 2, y + ph - 1, fs, c ? 'rgba(0,0,0,.45)' : '#111');
+    y += ph;
+  }
+  for (let r = 0; r < o.rows; r++) {
+    for (let c = 0; c < o.cols; c++) {
+      const cx = x0 + c * S;
+      cell(ctx, cx, y, S, o.grid, o.color);
+      if (r === 0 && c === 0) glyph(ctx, e, cx, y, S, '#111');
+      else if (r === 0 && c <= o.faded) glyph(ctx, e, cx, y, S, o.fade);
+    }
+    y += S;
+  }
+}
+
+const topOf = o => (o.title ? M + 6 : M + 2) + (o.namebar ? 9 : 0) + 6;
+
+function paginate(sections, o) {
+  const top = topOf(o), bottom = PH - M - 2, gap = 3.5;
+  const pages = [];
+  for (const s of sections) {
+    let pg = { name: s.name, blocks: [] }, y = top;
+    pages.push(pg);
+    for (const e of s.items) {
+      const bs = blockSize(e, o);
+      if (y + bs.h > bottom && pg.blocks.length) { pg = { name: s.name, blocks: [] }; pages.push(pg); y = top; }
+      pg.blocks.push({ e, bs, y });
+      y += bs.h + gap;
+    }
+  }
+  return pages;
+}
+
+function drawPage(cv, pg, o, n, total, px) {
+  PX = px;
+  cv.width = PW * PX; cv.height = PH * PX;
+  const ctx = cv.getContext('2d');
+  ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, cv.width, cv.height);
+  const head = [o.title, pg.name].filter(Boolean).join(' · ');
+  let y = M + 6;
+  if (head) text(ctx, head, PW / 2, y, 6, '#111', 'center', 700);
+  if (o.namebar) text(ctx, 'Họ tên: ................................................    Lớp: ....................    Ngày: ....................', PW / 2, y + 9, 3.6, '#333');
+  text(ctx, 'Trang ' + n + '/' + total, PW / 2, PH - 6, 3, '#888');
+  for (const b of pg.blocks) drawBlock(ctx, b.e, o, b.y, b.bs);
+  return cv;
+}
+
+// ---------- render ----------
+let timer = 0, runId = 0, doc = null;  // doc = { pages, o }
+function schedule() { clearTimeout(timer); timer = setTimeout(render, 200); }
+
+async function render() {
+  const id = ++runId;
+  const o = opts();
+  await hvReady;
+  if (id !== runId) return;
+  $('fadedOut').textContent = o.faded;
+  $('fadeOut').textContent = $('fade').value + '%';
+  const sections = parse();
+  const flat = sections.flatMap(s => s.items);
+  buildList(flat);
+  save();
+  for (const x of flat) { x.py = overrides[x.ch + '|' + x.auto] ?? x.auto; x.hv = (overrides['hv:' + x.ch + '|' + x.auto] ?? x.hvAuto).trim(); }
+  const data = await Promise.all(flat.map(x => bucket(x.ch)));
+  flat.forEach((x, i) => { x.strokes = data[i][x.ch] || null; });
+  const missing = [...new Set(flat.filter(x => !x.strokes).map(x => x.ch))];
+  if (missing.length) { try { await document.fonts.load('40px "LXGW WenKai"', missing.join('')); } catch (e) {} }
+  try { await document.fonts.load('600 20px "Noto Sans"', 'Hàǎǐǒǔǖǘǚǜ'); } catch (e) {}
+  if (id !== runId) return;
+
+  const miss = new Set(missing);
+  $('plist').querySelectorAll('span').forEach(s => s.classList.toggle('nd', miss.has(s.dataset.ch)));
+  const pages = paginate(sections, o);
+  doc = { pages, o };
+  const box = $('pages');
+  box.textContent = '';
+  pages.slice(0, PREVIEW_MAX).forEach((pg, n) => {
+    const d = document.createElement('div'); d.className = 'page';
+    d.append(drawPage(document.createElement('canvas'), pg, o, n + 1, pages.length, LO));
+    const c = document.createElement('p'); c.className = 'cap'; c.textContent = 'Trang ' + (n + 1) + ' / ' + pages.length + (pg.name ? ' · ' + pg.name : '');
+    box.append(d, c);
+  });
+  if (pages.length > PREVIEW_MAX) {
+    const c = document.createElement('p'); c.className = 'hint';
+    c.textContent = 'Xem trước ' + PREVIEW_MAX + ' trang đầu. PDF có đủ ' + pages.length + ' trang' + (pages.length > 150 ? ': tệp sẽ rất nặng, nên chọn từng bài hoặc giảm số hàng, cỡ ô.' : '.');
+    box.append(c);
+  }
+  $('msg').textContent = flat.length
+    ? flat.length + ' chữ' + (sections.length > 1 ? ', ' + sections.length + ' bài' : '') + ', ' + pages.length + ' trang A4' + (missing.length ? '. Chưa có dữ liệu nét: ' + missing.join(' ') : '')
+    : 'Nhập ít nhất một chữ Hán để tạo phiếu.';
+}
+
+document.querySelector('aside').addEventListener('input', e => { if (!e.target.closest('#plist,.xl')) schedule(); });
+document.querySelector('aside').addEventListener('change', e => { if (!e.target.closest('#plist,.xl')) schedule(); });
+
+// ---------- print & PDF ----------
+const framed = () => !!window.claude;
+const tick = () => new Promise(r => setTimeout(r, 0));
+
+$('print').addEventListener('click', async () => {
+  if (framed()) { $('msg').textContent = 'Trong khung Claude không in trực tiếp được: bấm Tải PDF rồi mở tệp để in.'; return; }
+  if (!doc || !doc.pages.length) return;
+  if (doc.pages.length > 60) { $('msg').textContent = 'Phiếu dài ' + doc.pages.length + ' trang: hãy dùng Tải PDF để in.'; return; }
+  const area = $('printArea');
+  area.textContent = '';
+  doc.pages.forEach((pg, n) => area.append(drawPage(document.createElement('canvas'), pg, doc.o, n + 1, doc.pages.length, HI)));
+  window.print();
+  area.textContent = '';
+});
+
+$('pdf').addEventListener('click', async () => {
+  const btn = $('pdf');
+  if (!doc || !doc.pages.length) return;
+  btn.disabled = true;
+  try {
+    $('msg').textContent = 'Đang tạo PDF…';
+    await loadScript('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js', () => window.jspdf);
+    const pdf = new window.jspdf.jsPDF({ unit: 'mm', format: 'a4', compress: true });
+    const cv = document.createElement('canvas'), total = doc.pages.length;
+    for (let i = 0; i < total; i++) {
+      if (i) pdf.addPage();
+      drawPage(cv, doc.pages[i], doc.o, i + 1, total, HI);
+      pdf.addImage(cv.toDataURL('image/jpeg', 0.82), 'JPEG', 0, 0, PW, PH);
+      if (i % 5 === 4) { $('msg').textContent = 'Đang tạo PDF: trang ' + (i + 1) + '/' + total + '…'; await tick(); }
+    }
+    const blob = pdf.output('blob');
+    const name = (($('title').value.trim() || 'zitie') + (xl && $('text').value.trim().startsWith('#') && xl.lesson && xl.lesson !== '*' ? ' ' + xl.lesson : '')).replace(/[\\/:*?"<>|]+/g, ' ').trim() + '.pdf';
+    const dl = framed() ? await window.claude.use('downloads') : null;
+    if (dl) {
+      try { await dl.save({ filename: name, data: blob }); $('msg').textContent = 'Đã lưu ' + name + '.'; }
+      catch (err) { $('msg').textContent = err && err.code === 'declined' ? 'Đã hủy lưu tệp.' : 'Không lưu được tệp ở đây (' + (err && err.code || 'lỗi') + ').'; }
+    } else if (framed()) {
+      $('msg').textContent = 'Trang này chưa được phép tải tệp về.';
+    } else {
+      const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+      $('msg').textContent = 'Đã tạo ' + name + ' (' + total + ' trang).';
+    }
+  } catch (err) {
+    $('msg').textContent = 'Không tạo được PDF. Kiểm tra kết nối mạng rồi thử lại.';
+  }
+  btn.disabled = false;
+});
+
+setTimeout(() => { if (framed()) $('print').hidden = true; }, 0);
+if (location.hostname === 'localhost') window.__zt = { align, get hints() { return hints; } };
+setupXl();
+render();
+}
+</script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+</body>
+</html>
